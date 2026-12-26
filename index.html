@@ -20,7 +20,7 @@ th:first-child,td:first-child{position:sticky;left:0;text-align:left;background:
 <input id="q" placeholder="Find a team" aria-label="Find a team"></header>
 <p id="info">Loading…</p><div class="wrap"><table id="t"></table></div>
 <script>
-const $=i=>document.getElementById(i);let D={},sort=3,dir=-1;
+const $=i=>document.getElementById(i);let PK=[],D={},sort=3,dir=-1;
 const rate=(a,b)=>a+b?a/(a+b):null,pct=v=>v==null?"–":Math.round(v*100)+"%";
 const V={
  all:[["Wins","w"],["Losses","l"],["Cover rate",t=>rate(t.w,t.l),pct],["Pushes","p"],["Profit","hp"]],
@@ -28,6 +28,12 @@ const V={
  fav:[["Wins","fw"],["Losses","fl"],["Cover rate",t=>rate(t.fw,t.fl),pct]],
  ou:[["Overs","ov"],["Unders","un"],["Over rate",t=>rate(t.ov,t.un),pct],["Over profit","op"],["Under profit","up"]]};
 function draw(){
+ const mine=$("lg").value=="My picks";$("view").hidden=mine;
+ if(mine){const q=$("q").value.toLowerCase(),r=PK.filter(p=>p.match.toLowerCase().includes(q));
+  const K=["date","sport","pick","odds","chance","status","score"],n=s=>PK.filter(p=>p.status==s).length;
+  $("t").innerHTML="<tr><th>Match</th>"+["Date","Sport","Pick","Odds","Chance","Result","Score"].map(x=>"<th>"+x+"</th>").join("")+"</tr>"+
+   r.map(p=>"<tr><td>"+p.match+"</td>"+K.map(k=>`<td class="${p[k]=="Won"?"g":p[k]=="Lost"?"b":""}">${p[k]}</td>`).join("")+"</tr>").join("");
+  $("info").textContent=`Won ${n("Won")}, lost ${n("Lost")}, pending ${n("Pending")}. Dates are Myanmar time.`;return}
  const L=D[$("lg").value];if(!L)return;const C=V[$("view").value];
  const val=(t,i)=>i==0?t.team:typeof C[i-1][1]=="function"?C[i-1][1](t):t[C[i-1][1]];
  const rows=L.teams.filter(t=>t.team.toLowerCase().includes($("q").value.toLowerCase()))
@@ -40,7 +46,7 @@ function draw(){
 $("t").onclick=e=>{const i=e.target.dataset.i;if(i==null)return;dir=sort==i?-dir:-1;sort=+i;draw()};
 $("lg").onchange=$("q").oninput=draw;$("view").onchange=()=>{sort=3;dir=-1;draw()};
 const get=f=>fetch(f,{cache:"no-store"}).then(r=>r.ok?r.json():{}).catch(()=>({}));
-Promise.all([get("data.json"),get("nba.json")]).then(([a,b])=>{D={...a,...b};
- $("lg").innerHTML=Object.keys(D).map(k=>`<option>${k}</option>`).join("");
+Promise.all([get("data.json"),get("nba.json"),get("picks.json")]).then(([a,b,c])=>{D={...a,...b};PK=Array.isArray(c)?c:[];
+ $("lg").innerHTML=Object.keys(D).concat(PK.length?["My picks"]:[]).map(k=>`<option>${k}</option>`).join("");
  if(!Object.keys(D).length)$("info").textContent="No data found. Check that data.json is uploaded, then reload.";draw()});
 </script></body></html>
